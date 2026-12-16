@@ -1,0 +1,31 @@
+{
+  "name": "task-manager-functions",
+  "version": "0.0.1",
+  "description": "Azure Function HTTP independiente (modelo de programación v4)",
+  "private": true,
+  "main": "dist/functions/*.js",
+  "engines": {
+    "node": ">=22.12 <23"
+  },
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prestart": "npm run build",
+    "start": "func start",
+    "test": "jest --runInBand",
+    "lint": "eslint \"src/**/*.ts\""
+  },
+  "dependencies": {
+    "@azure/functions": "^4.17.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}
