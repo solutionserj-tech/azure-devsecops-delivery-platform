@@ -1,0 +1,24 @@
+# Terraform (.terraform.lock.hcl SÍ se versiona: fija las versiones de proveedores)
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+terraform.tfvars
+*.tfvars
+
+# Entorno y secretos locales
+.env
+.env.*
+!.env.example
+local.settings.json
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Paquetes de despliegue
+*.zip
