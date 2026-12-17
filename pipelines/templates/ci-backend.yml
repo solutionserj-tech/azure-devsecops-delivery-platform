@@ -1,0 +1,45 @@
+# API NestJS: genera backend.zip para App Service.
+jobs:
+  - job: CI_backend
+    displayName: backend
+    timeoutInMinutes: 15
+    variables:
+      appDir: $(Build.SourcesDirectory)/apps/backend
+      packageDir: $(Build.ArtifactStagingDirectory)/backend
+    steps:
+      - checkout: self
+        fetchDepth: 1
+
+      - task: UseNode@1
+        displayName: Usar Node.js $(nodeVersion)
+        inputs:
+          version: $(nodeVersion)
+
+      - script: npm ci
+        displayName: Instalar dependencias
+        workingDirectory: $(appDir)
+
+      - script: npm run lint
+        displayName: Lint
+        workingDirectory: $(appDir)
+
+      - script: npm test
+        displayName: Pruebas
+        workingDirectory: $(appDir)
+
+      - script: npm run build
+        displayName: Build
+        workingDirectory: $(appDir)
+
+      # El contenido va en la raíz del ZIP, solo con dependencias de producción.
+      - script: |
+          set -eu
+          npm prune --omit=dev
+          mkdir -p "$(packageDir)"
+          zip -qry "$(packageDir)/backend.zip" dist node_modules package.json package-lock.json
+        displayName: Empaquetar
+        workingDirectory: $(appDir)
+
+      - publish: $(packageDir)
+        artifact: backend
+        displayName: Publicar artefacto

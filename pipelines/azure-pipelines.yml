@@ -1,0 +1,26 @@
+# CI en cada push a main y en cada Pull Request hacia main.
+# La etapa CD se añade en la fase 6 y solo se ejecutará en main.
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  nodeVersion: 22.x
+
+stages:
+  - stage: CI
+    displayName: Lint, test, build y artefactos
+    jobs:
+      - template: templates/ci-backend.yml
+      - template: templates/ci-functions.yml
+      - template: templates/ci-frontend.yml
