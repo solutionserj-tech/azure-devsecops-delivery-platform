@@ -1,0 +1,26 @@
+# Espera hasta que la URL responda 200 con el texto esperado; si no, falla.
+parameters:
+  - name: url
+    type: string
+  - name: expected
+    type: string
+
+steps:
+  - script: |
+      set -eu
+      body=$(mktemp)
+      for attempt in $(seq 1 20); do
+        code=$(curl -sS --max-time 30 -o "$body" -w '%{http_code}' "$URL") || code=000
+        if [ "$code" = 200 ] && grep -qF -- "$EXPECTED" "$body"; then
+          echo "OK: $URL responde 200 con el contenido esperado"
+          exit 0
+        fi
+        echo "Intento $attempt de 20: HTTP $code, todavía sin el contenido esperado"
+        sleep "${SMOKE_WAIT:-15}"
+      done
+      echo "##vso[task.logissue type=error]Smoke test fallido: $URL"
+      exit 1
+    displayName: Smoke test
+    env:
+      URL: ${{ parameters.url }}
+      EXPECTED: ${{ parameters.expected }}

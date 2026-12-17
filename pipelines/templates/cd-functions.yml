@@ -1,0 +1,27 @@
+# Despliega functions.zip en la Function App (Flex Consumption) y la comprueba.
+jobs:
+  - deployment: CD_functions
+    displayName: functions
+    environment: development
+    timeoutInMinutes: 20
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - download: current
+              artifact: functions
+              displayName: Descargar artefacto
+
+            - task: AzureFunctionApp@2
+              displayName: Desplegar en Function App
+              inputs:
+                connectedServiceNameARM: sc-azure-devsecops-dev
+                appType: functionAppLinux
+                isFlexConsumption: true
+                appName: $(FUNCTION_APP_NAME)
+                package: $(Pipeline.Workspace)/functions/functions.zip
+
+            - template: smoke-test.yml
+              parameters:
+                url: $(functionUrl)/api/health
+                expected: '"service":"task-manager-functions"'

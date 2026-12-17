@@ -1,0 +1,57 @@
+# Publica dist en Static Web Apps y comprueba el sitio y su acceso a la API.
+# Espera al backend y a functions: si alguno falla, el frontend no se publica.
+jobs:
+  - deployment: CD_frontend
+    displayName: frontend
+    dependsOn:
+      - CD_backend
+      - CD_functions
+    environment: development
+    timeoutInMinutes: 20
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - download: current
+              artifact: frontend
+              displayName: Descargar artefacto
+
+            # dist ya viene compilado de la CI: aquí no se vuelve a compilar.
+            - task: AzureStaticWebApp@0
+              displayName: Desplegar en Static Web Apps
+              inputs:
+                workingDirectory: $(Pipeline.Workspace)/frontend
+                app_location: /
+                output_location: ''
+                skip_app_build: true
+                skip_api_build: true
+                azure_static_web_apps_api_token: $(SWA_DEPLOYMENT_TOKEN)
+
+            # El nombre del JavaScript incluye un hash de su contenido, así que
+            # identifica la versión que se acaba de publicar.
+            - script: |
+                set -eu
+                asset=$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' index.html | head -n 1)
+                test -n "$asset"
+                echo "##vso[task.setvariable variable=frontendAsset]$asset"
+              displayName: Identificar versión publicada
+              workingDirectory: $(Pipeline.Workspace)/frontend
+
+            - template: smoke-test.yml
+              parameters:
+                url: $(frontendUrl)
+                expected: $(frontendAsset)
+
+            # Sin esta cabecera el navegador bloquearía las llamadas a la API.
+            - script: |
+                set -euo pipefail
+                headers=$(curl -sS --fail --max-time 60 -o /dev/null -D - -H "Origin: $FRONTEND_URL" "$API_URL/api/tasks" | tr -d '\r')
+                if ! grep -qixF "access-control-allow-origin: $FRONTEND_URL" <<< "$headers"; then
+                  echo "##vso[task.logissue type=error]La API no autoriza el origen $FRONTEND_URL: revisa FRONTEND_URL en la Web App"
+                  exit 1
+                fi
+                echo "OK: la API autoriza el origen $FRONTEND_URL"
+              displayName: Smoke test de CORS
+              env:
+                API_URL: $(BACKEND_URL)
+                FRONTEND_URL: $(frontendUrl)

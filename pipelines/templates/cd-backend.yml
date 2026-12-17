@@ -1,0 +1,28 @@
+# Despliega backend.zip en App Service y comprueba la API.
+jobs:
+  - deployment: CD_backend
+    displayName: backend
+    environment: development
+    timeoutInMinutes: 20
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - download: current
+              artifact: backend
+              displayName: Descargar artefacto
+
+            - task: AzureWebApp@1
+              displayName: Desplegar en App Service
+              inputs:
+                azureSubscription: sc-azure-devsecops-dev
+                appType: webAppLinux
+                appName: $(APP_SERVICE_NAME)
+                package: $(Pipeline.Workspace)/backend/backend.zip
+                runtimeStack: NODE|22-lts
+                startUpCommand: node dist/main
+
+            - template: smoke-test.yml
+              parameters:
+                url: $(BACKEND_URL)/api/health
+                expected: '"service":"task-manager-api"'

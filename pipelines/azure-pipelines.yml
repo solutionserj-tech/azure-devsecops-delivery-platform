@@ -1,5 +1,5 @@
 # CI en cada push a main y en cada Pull Request hacia main.
-# La etapa CD se añade en la fase 6 y solo se ejecutará en main.
+# CD solo en main y solo si la CI termina bien.
 trigger:
   batch: true
   branches:
@@ -24,3 +24,20 @@ stages:
       - template: templates/ci-backend.yml
       - template: templates/ci-functions.yml
       - template: templates/ci-frontend.yml
+
+  # En Pull Requests y otras ramas esta etapa ni siquiera forma parte de la ejecución.
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+      - stage: CD
+        displayName: Desplegar en development
+        dependsOn: CI
+        condition: succeeded()
+        variables:
+          - group: vg-devsecops-dev
+          - name: functionUrl
+            value: https://func-devsecops-dev-hnfvbda0epcnejhp.eastus-01.azurewebsites.net
+          - name: frontendUrl
+            value: https://proud-sky-03e146a0f.5.azurestaticapps.net
+        jobs:
+          - template: templates/cd-backend.yml
+          - template: templates/cd-functions.yml
+          - template: templates/cd-frontend.yml
