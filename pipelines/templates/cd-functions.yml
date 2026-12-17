@@ -1,7 +1,9 @@
 # Despliega functions.zip en la Function App (Flex Consumption) y la comprueba.
+# Espera al backend para que no arranquen dos despliegues a la vez en el environment.
 jobs:
   - deployment: CD_functions
     displayName: functions
+    dependsOn: CD_backend
     environment: development
     timeoutInMinutes: 20
     strategy:
