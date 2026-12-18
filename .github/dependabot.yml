@@ -1,0 +1,30 @@
+# Actualizaciones semanales de dependencias. Las actualizaciones de seguridad
+# se activan aparte, en la configuración del repositorio.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /apps/backend
+      - /apps/frontend
+      - /apps/functions
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
